@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aventurine's Time Gamble</title>
+    <style>
+        :root {
+          --primary-gold: #E0C58E;
+          --secondary-gold: #9E8A67;
+          --dark-bg: #1A1A1A;
+          --darker-bg: #101010;
+          --text-color: #D1C0A8;
+          --accent-red: #8a3333;
+        }
+
+        * {
+          box-sizing: border-box;
+          user-select: none;
+          -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+          margin: 0;
+          padding: 0;
+          background: linear-gradient(145deg, var(--dark-bg) 0%, var(--darker-bg) 100%);
+          color: var(--text-color);
+          font-family: 'Helvetica Neue', Arial, sans-serif;
+          height: 100vh;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          overflow: hidden;
+        }
+
+        /* 顶部区域：头像与状态 */
+        .header {
+          margin-top: 40px;
+          text-align: center;
+          position: relative;
+          z-index: 2;
+        }
+
+        .avatar-container {
+          width: 100px;
+          height: 100px;
+          border-radius: 50%;
+          border: 2px solid var(--primary-gold);
+          padding: 4px;
+          margin: 0 auto 15px;
+          box-shadow: 0 0 20px rgba(224, 197, 142, 0.2);
+          position: relative;
+          cursor: pointer;
+          overflow: hidden;
+          transition: all 0.3s ease;
+        }
+
+        .avatar-container:hover {
+          transform: scale(1.05);
+          box-shadow: 0 0 30px rgba(224, 197, 142, 0.4);
+        }
+
+        .avatar {
+          width: 100%;
+          height: 100%;
+          background: #000;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+          background-size: cover;
+          background-position: center;
+        }
+
+        .avatar-upload-label {
+          position: absolute;
+          bottom: -5px;
+          right: -5px;
+          background: var(--primary-gold);
+          color: var(--darker-bg);
+          border-radius: 50%;
+          width: 30px;
+          height: 30px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 14px;
+          cursor: pointer;
+          z-index: 3;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .dialogue-box {
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(224, 197, 142, 0.3);
+          border-radius: 12px;
+          padding: 15px 20px;
+          margin: 0 20px;
+          min-height: 80px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          font-size: 15px;
+          line-height: 1.5;
+          color: var(--primary-gold);
+          position: relative;
+          transition: all 0.3s ease;
+          box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        
+        .dialogue-box::before {
+          content: '';
+          position: absolute;
+          top: -8px;
+          left: 50%;
+          transform: translateX(-50%);
+          border-left: 8px solid transparent;
+          border-right: 8px solid transparent;
+          border-bottom: 8px solid rgba(224, 197, 142, 0.3);
+        }
+        
+        .inner-thought {
+          font-size: 12px;
+          color: #888;
+          margin-top: 8px;
+          font-style: italic;
+          display: block;
+          border-top: 1px solid rgba(255,255,255,0.1);
+          padding-top: 5px;
+        }
+
+        /* 核心区域：倒计时 */
+        .timer-container {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          width: 100%;
+        }
+
+        .task-input {
+          background: transparent;
+          border: none;
+          border-bottom: 1px solid var(--secondary-gold);
+          color: var(--text-color);
+          text-align: center;
+          font-size: 18px;
+          padding: 10px;
+          width: 80%;
+          margin-bottom: 20px;
+          outline: none;
+          transition: border-color 0.3s;
+        }
+
+        .task-input:focus {
+          border-bottom-color: var(--primary-gold);
+        }
+
+        .task-input::placeholder {
+          color: rgba(209, 192, 168, 0.3);
+        }
+
+        .timer-display {
+          font-size: 72px;
+          font-weight: 200;
+          color: var(--primary-gold);
+          font-family: 'Courier New', monospace;
+          text-shadow: 0 0 15px rgba(224, 197, 142, 0.3);
+          margin: 20px 0;
+          cursor: pointer;
+        }
+
+        /* 控制区域 */
+        .controls {
+          display: flex;
+          gap: 15px;
+          margin-bottom: 20px;
+          flex-wrap: wrap;
+          justify-content: center;
+          width: 90%;
+        }
+
+        .duration-selector {
+          display: flex;
+          gap: 10px;
+          margin-bottom: 20px;
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+
+        .chip {
+          padding: 8px 16px;
+          border: 1px solid var(--secondary-gold);
+          border-radius: 20px;
+          color: var(--secondary-gold);
+          font-size: 14px;
+          cursor: pointer;
+          transition: all 0.3s;
+          min-width: 70px;
+          text-align: center;
+        }
+
+        .chip.active {
+          background: var(--primary-gold);
+          color: var(--darker-bg);
+          border-color: var(--primary-gold);
+          font-weight: bold;
+          box-shadow: 0 0 10px rgba(224, 197, 142, 0.4);
+        }
+
+        .custom-time-input {
+          padding: 8px 12px;
+          border: 1px solid var(--secondary-gold);
+          border-radius: 20px;
+          color: var(--text-color);
+          font-size: 14px;
+          background: rgba(0,0,0,0.2);
+          width: 120px;
+          text-align: center;
+          outline: none;
+        }
+
+        .btn {
+          padding: 12px 30px;
+          border-radius: 30px;
+          font-size: 16px;
+          cursor: pointer;
+          transition: transform 0.1s, box-shadow 0.3s;
+          border: none;
+          outline: none;
+          font-weight: bold;
+          letter-spacing: 1px;
+        }
+
+        .btn-primary {
+          background: linear-gradient(90deg, var(--secondary-gold), var(--primary-gold));
+          color: var(--darker-bg);
+          box-shadow: 0 4px 15px rgba(224, 197, 142, 0.3);
+          width: 140px;
+        }
+
+        .btn-primary:active {
+          transform: scale(0.95);
+        }
+        
+        .btn-primary.paused {
+          background: linear-gradient(90deg, #555, #777);
+          color: #ccc;
+          box-shadow: none;
+        }
+        
+        .btn-secondary {
+          background: transparent;
+          border: 1px solid var(--accent-red);
+          color: var(--accent-red);
+          width: 140px;
+        }
+        
+        .btn-secondary:active {
+          transform: scale(0.95);
+          background: rgba(138, 51, 51, 0.1);
+        }
+
+        /* 互动按钮区 */
+        .interaction-area {
+          display: grid;
+          grid-template-columns: 1fr 1fr 1fr;
+          gap: 10px;
+          width: 90%;
+          margin-bottom: 40px;
+        }
+
+        .interact-btn {
+          background: rgba(255, 255, 255, 0.03);
+          border: 1px solid rgba(224, 197, 142, 0.2);
+          color: var(--text-color);
+          padding: 10px;
+          border-radius: 8px;
+          font-size: 13px;
+          cursor: pointer;
+          transition: all 0.2s;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          height: 50px;
+        }
+
+        .interact-btn:hover {
+          background: rgba(224, 197, 142, 0.1);
+          border-color: var(--secondary-gold);
+        }
+
+        .interact-btn:active {
+          transform: scale(0.98);
+        }
+
+        /* 进度条 */
+        .progress-container {
+          position: absolute;
+          bottom: 0;
+          left: 0;
+          width: 100%;
+          height: 4px;
+          background: rgba(255,255,255,0.1);
+        }
+        
+        .progress-bar {
+          height: 100%;
+          width: 0%;
+          background: var(--primary-gold);
+          transition: width 1s linear;
+          box-shadow: 0 0 10px var(--primary-gold);
+        }
+        
+        /* 确认结束模态框 */
+        .confirm-modal {
+          display: none;
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0,0,0,0.8);
+          z-index: 100;
+          overflow-y: auto;
+          padding: 20px;
+          opacity: 0;
+          transition: opacity 0.3s;
+        }
+        
+        .confirm-modal.show {
+          opacity: 1;
+        }
+        
+        .confirm-content {
+          background: var(--dark-bg);
+          border: 1px solid var(--accent-red);
+          padding: 30px;
+          margin-top: 100px;
+          border-radius: 10px;
+          color: var(--text-color);
+          line-height: 1.8;
+          font-size: 16px;
+          box-shadow: 0 0 30px rgba(138, 51, 51, 0.3);
+          position: relative;
+        }
+        
+        .confirm-title {
+          color: var(--accent-red);
+          font-size: 24px;
+          margin-bottom: 20px;
+          text-align: center;
+          border-bottom: 1px solid rgba(138, 51, 51, 0.3);
+          padding-bottom: 15px;
+        }
+        
+        .confirm-buttons {
+          margin-top: 30px;
+          text-align: center;
+          display: flex;
+          gap: 15px;
+          justify-content: center;
+        }
+        
+        /* 模态框 - 小剧场 */
+        .modal {
+          display: none;
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0,0,0,0.9);
+          z-index: 100;
+          overflow-y: auto;
+          padding: 20px;
+          opacity: 0;
+          transition: opacity 0.5s;
+        }
+        
+        .modal.show {
+          opacity: 1;
+        }
+        
+        .theater-content {
+          background: var(--dark-bg);
+          border: 1px solid var(--primary-gold);
+          padding: 30px;
+          margin-top: 50px;
+          border-radius: 10px;
+          color: var(--text-color);
+          line-height: 1.8;
+          font-size: 16px;
+          box-shadow: 0 0 30px rgba(224, 197, 142, 0.2);
+          position: relative;
+        }
+        
+        .theater-title {
+          color: var(--primary-gold);
+          font-size: 24px;
+          margin-bottom: 20px;
+          text-align: center;
+          border-bottom: 1px solid rgba(224, 197, 142, 0.3);
+          padding-bottom: 15px;
+        }
+        
+        .close-modal {
+          margin-top: 30px;
+          text-align: center;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="avatar-container" onclick="document.getElementById('avatarUpload').click()">
+          <div class="avatar" id="avatarImage"></div>
+          <div class="avatar-upload-label" title="更换头像">+</div>
+        </div>
+        <input type="file" id="avatarUpload" accept="image/*" style="display: none" onchange="changeAvatar(event)">
+        
+        <div class="dialogue-box" id="dialogueBox">
+          <span id="dialogueText">准备好把你的时间押在什么任务上了吗？朋友。</span>
+          <span id="innerThought" class="inner-thought" style="display:none">（看着她茫然的样子，真想现在就欺负一下）</span>
+        </div>
+    </div>
+
+    <div class="timer-container">
+        <input type="text" class="task-input" id="taskInput" placeholder="在此输入你的赌注（专注任务）...">
+        
+        <div class="duration-selector" id="durationSelector">
+          <div class="chip active" onclick="setDuration(25)">25 min</div>
+          <div class="chip" onclick="setDuration(45)">45 min</div>
+          <div class="chip" onclick="setDuration(60)">60 min</div>
+          <div class="chip" onclick="showCustomTimeInput()">自定义</div>
+          <div id="customTimeContainer" style="display: none;">
+            <input type="number" class="custom-time-input" id="customTimeInput" min="1" max="120" placeholder="分钟">
+            <div class="chip" onclick="setCustomDuration()">设置</div>
+          </div>
+        </div>
+
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        
+        <div class="controls">
+          <button class="btn btn-primary" id="mainBtn" onclick="toggleTimer()">START</button>
+          <button class="btn btn-secondary" id="endBtn" onclick="confirmEndTimer()" disabled>结束</button>
+        </div>
+    </div>
+
+    <div class="interaction-area">
+        <button class="interact-btn" onclick="triggerInteraction('kiss')">💋 累了亲一口</button>
+        <button class="interact-btn" onclick="triggerInteraction('giveup')">🏳️ 做不下去了</button>
+        <button class="interact-btn" onclick="triggerInteraction('scold')">⚡ 求骂醒</button>
+    </div>
+
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+    
+    <!-- 确认结束模态框 -->
+    <div class="confirm-modal" id="confirmModal">
+        <div class="confirm-content">
+          <div class="confirm-title">⚠️ 确认提前结束？</div>
+          <div id="confirmText">你现在要提前结束这个专注计时吗？这将被视为主动认输哦。</div>
+          <div class="confirm-buttons">
+            <button class="btn btn-secondary" onclick="endTimer()">确认结束</button>
+            <button class="btn btn-primary" onclick="closeConfirmModal()">继续专注</button>
+          </div>
+        </div>
+    </div>
+    
+    <!-- 小剧场模态框 -->
+    <div class="modal" id="theaterModal">
+        <div class="theater-content">
+          <div class="theater-title">✧ 专注奖励：专属剧场 ✧</div>
+          <div id="theaterText"></div>
+          <div class="close-modal">
+          <button class="btn btn-primary" onclick="closeModal()">收下奖励</button>
+          </div>
+        </div>
+    </div>
+
+    <script>
+        // 状态变量
+        let timeLeft = 25 * 60;
+        let totalTime = 25 * 60;
+        let timerId = null;
+        let isRunning = false;
+        let currentPhase = 'idle'; // idle, start, middle, end
+        
+        // 文本库：根据阶段变化的台词
+        const dialogues = {
+          idle: {
+          text: "准备好把你的时间押在什么任务上了吗？朋友。",
+          thought: "（这副没精打采的样子，是在邀请我做点什么吗？）"
+          },
+          start: {
+          text: "计时开始。既然下了注，就别让我看到你中途离场。",
+          thought: "（那种专注的眼神...希望能多保持一会儿。）"
+          },
+          middle: {
+          text: "做得不错。保持这个节奏，你的耐性比我想象的要好一点。",
+          thought: "（这时候去打扰她，虽然很有趣，但还是算了，忍忍吧。）"
+          },
+          end: {
+          text: "最后冲刺了。别松懈，赢家通常都是在这个时候决出的。",
+          thought: "（终于要结束了...该想想怎么索取报酬了。）"
+          },
+          paused: {
+          text: "暂停？怎么，这就想认输了？还是想...偷个懒？",
+          thought: "（只要她敢说是，我就立刻把她抓过来。）"
+          },
+          early_end: {
+          text: "认输了？真遗憾...看来我们的赌局只能以你的失败告终了。",
+          thought: "（既然认输了，就该好好接受惩罚呢...）"
+          }
+        };
+
+        // 交互反应库
+        const interactions = {
+          kiss: {
+          text: "想用这种方式讨好监工？...行吧，勉强接受这次贿赂。但手别停。",
+          thought: "（该死，这时候凑上来...她是故意的吗？忍住，还没结束。）"
+          },
+          giveup: {
+          text: "放弃？看着我的眼睛再说一遍。我的字典里可没有这两个字，你也别想有。",
+          thought: "（想逃？门都没有。把你锁在这里直到做完为止。）"
+          },
+          scold: {
+          text: "清醒点了吗？如果还不够，我不介意用更'身体力行'的方式让你精神一下。",
+          thought: "（真想现在就狠狠咬她一口，看她还敢不敢走神。）"
+          }
+        };
+        
+        // 小剧场库 (这里仅展示部分，实际会有30+个备选)
+        const theaters = [
+          `你终于从繁杂的工作中抬起头，长舒了一口气。倒计时的数字归零，清脆的提示音在安静的房间里响起。<br><br>还没等你反应过来，转椅就被猛地转了半圈。砂金正倚在桌边，那双标志性的三重眼眸里，映着你略显疲惫却放松的脸庞。<br><br>“恭喜，看来你赢下了这局。”他微笑着，手里把玩着那枚筹码，金色的光泽在他指尖跳跃，“既然你履行了赌约，我也不是个吝啬的庄家。”<br><br>他俯下身，温热的气息瞬间侵占了你的感官。“不过，比起那些冷冰冰的信用点...我觉得现在的你，应该更需要这个。”<br><br>他的手指轻轻挑起你的下巴，拇指指腹摩挲着你柔软的唇瓣，那个吻并没有立刻落下，而是保持着一种极近的距离，暧昧地悬在半空。“闭上眼，甜心。这是给赢家的...专属特权。”`,
+          
+          `随着工作的结束，你感到一阵眩晕，那是长时间专注后的虚脱感。你刚想趴在桌子上休息一会儿，一双温暖的手已经替你揉上了太阳穴。<br><br>力道适中，带着让你安心的体温。“辛苦了。”砂金的声音在头顶响起，少了几分戏谑，多了几分难得的温柔。<br><br>你舒服地哼哼了两声，像只被顺毛的猫。他低笑一声，手上的动作没停，却忽然俯身在你耳边低语：“不过，精力恢复之后...是不是该轮到我了？”<br><br>你猛地睁开眼，却撞进他深不见底的眼眸。“刚才我可是忍了很久没有打扰你，”他的吻落在你的眼角，带着一丝危险的意味，“这笔账，我们是不是该好好算算了？”`,
+          
+          `“结束了？”砂金的声音从沙发那边传来。你点了点头，感觉整个人都被掏空了。<br><br>他放下手中的平板，迈着那双长腿走到你面前。没有说话，只是直接弯腰，一手穿过你的腿弯，一手揽住你的背，将你整个人打横抱了起来。<br><br>“喂！”你惊呼一声，下意识地搂住他的脖子。<br><br>“别乱动，”他颠了颠怀里的重量，皱了皱眉，“怎么感觉又轻了？看来刚才那点脑力劳动把你榨干了啊。”<br><br>他抱着你走向卧室，语气理所当然：“作为补偿，今天的晚饭，还有今晚的...洗浴服务，都由我包了。拒绝无效。”`
+          // ... 更多剧场逻辑上可扩展
+        ];
+        
+        // 提前结束的小剧场
+        const earlyEndTheaters = [
+          `你按下了结束按钮，计时器戛然而止。房间陷入一片寂静，只有你略显急促的呼吸声。<br><br>“呵...”一声低笑从身后传来。砂金不知何时已经站到了你的身后，双手撑在你座椅的扶手上，将你困在他的双臂之间。“认输了？我还以为你能坚持得更久一点呢，甜心。”<br><br>他的气息拂过你的耳畔，带着一丝危险的笑意。“既然游戏提前结束了，那么按照规则...该轮到我收取战利品了。”<br><br>他的手指轻轻抚过你的下巴，力道不大，却带着不容置疑的掌控感。“准备好了吗？对于半途而废的玩家，我一向...特别关照。”`,
+          
+          `计时器的停止让你松了一口气，但随之而来的却是一阵莫名的紧张。你转过头，砂金正靠在墙边，双手抱胸看着你。<br><br>“真是令人失望，”他摇摇头，语气里却听不出多少遗憾，反而带着一丝玩味，“我还以为你至少能坚持到一半呢。”<br><br>他缓步走近，每一步都像踩在你的心跳上。“不过也好，提前结束意味着我们可以早点进入...惩罚环节。”<br><br>他俯身，与你平视，那双异色的眼眸里映出你略显慌乱的表情。“别这么紧张，甜心。我会好好'教育'你，如何坚持到底的...”`,
+          
+          `你刚结束计时，还没来得及喘口气，手腕就被一只温暖的手握住。砂金将你从椅子上拉起来，轻轻一转，你便落入了他的怀中。<br><br>“提前放弃可不是好习惯，”他的声音在你头顶响起，带着一丝责备，“但看在你至少尝试了的份上...我给你一个补偿的机会。”<br><br>他低头，额头轻轻抵着你的。“今晚，听我的安排，怎么样？我会好好教你，什么叫'有始有终'。”<br><br>他的语气温柔却不容反驳，你知道，这所谓的"机会"，不过是他另一种形式的惩罚罢了。`
+        ];
+
+        // 初始化头像
+        function initAvatar() {
+          const avatarImage = document.getElementById('avatarImage');
+          // 设置默认头像 - 使用您提供的链接
+          avatarImage.style.backgroundImage = `url('https://drive.google.com/thumbnail?id=1_3GfxZIwws5EAsw5IzXq2UQ5BygyoIs-&sz=w400')`;
+          avatarImage.style.backgroundSize = 'cover';
+          avatarImage.style.backgroundPosition = 'center';
+        }
+
+        // 更换头像
+        function changeAvatar(event) {
+          const file = event.target.files[0];
+          if (!file) return;
+          
+          if (!file.type.match('image.*')) {
+            alert('请选择图片文件');
+            return;
+          }
+          
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            const avatarImage = document.getElementById('avatarImage');
+            avatarImage.style.backgroundImage = `url('${e.target.result}')`;
+            
+            // 保存到本地存储
+            localStorage.setItem('customAvatar', e.target.result);
+          };
+          
+          reader.readAsDataURL(file);
+        }
+
+        // 显示自定义时间输入框
+        function showCustomTimeInput() {
+          const container = document.getElementById('customTimeContainer');
+          const chips = document.querySelectorAll('.chip');
+          
+          // 移除所有芯片的激活状态
+          chips.forEach(chip => chip.classList.remove('active'));
+          
+          // 显示自定义输入框
+          container.style.display = 'flex';
+          container.style.gap = '10px';
+          container.style.alignItems = 'center';
+          
+          // 聚焦到输入框
+          setTimeout(() => {
+            document.getElementById('customTimeInput').focus();
+          }, 100);
+        }
+
+        // 设置自定义时长
+        function setCustomDuration() {
+          const input = document.getElementById('customTimeInput');
+          const minutes = parseInt(input.value);
+          
+          if (isNaN(minutes) || minutes < 1 || minutes > 240) {
+            alert('请输入1-240分钟之间的有效数字');
+            input.focus();
+            return;
+          }
+          
+          setDuration(minutes);
+          
+          // 隐藏自定义输入框
+          document.getElementById('customTimeContainer').style.display = 'none';
+          input.value = '';
+          
+          // 激活自定义按钮
+          const chips = document.querySelectorAll('.chip');
+          chips[3].classList.add('active');
+        }
+
+        // 核心逻辑
+        function setDuration(minutes) {
+          if (isRunning) return;
+          timeLeft = minutes * 60;
+          totalTime = timeLeft;
+          updateDisplay();
+          
+          // UI更新
+          document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+          event.target.classList.add('active');
+          
+          // 如果是从自定义输入设置的，需要特殊处理
+          if (event && event.target.classList.contains('chip')) {
+            document.getElementById('customTimeContainer').style.display = 'none';
+          }
+        }
+
+        function updateDisplay() {
+          const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+          const s = (timeLeft % 60).toString().padStart(2, '0');
+          document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+          
+          // 更新进度条
+          const percent = ((totalTime - timeLeft) / totalTime) * 100;
+          document.getElementById('progressBar').style.width = `${percent}%`;
+          
+          // 更新阶段对话
+          updatePhaseDialogue();
+        }
+
+        function updatePhaseDialogue() {
+          if (!isRunning) return;
+          
+          const progress = (totalTime - timeLeft) / totalTime;
+          let newPhase = currentPhase;
+          
+          if (progress < 0.1) newPhase = 'start';
+          else if (progress > 0.9) newPhase = 'end';
+          else newPhase = 'middle';
+          
+          if (newPhase !== currentPhase) {
+          currentPhase = newPhase;
+          showDialogue(dialogues[currentPhase]);
+          }
+        }
+
+        function toggleTimer() {
+          const btn = document.getElementById('mainBtn');
+          const endBtn = document.getElementById('endBtn');
+          const input = document.getElementById('taskInput');
+          
+          if (isRunning) {
+          // 暂停
+          clearInterval(timerId);
+          isRunning = false;
+          btn.textContent = "CONTINUE";
+          btn.classList.add('paused');
+          endBtn.disabled = true;
+          showDialogue(dialogues.paused);
+          input.disabled = false;
+          } else {
+          // 开始
+          if (timeLeft <= 0) return;
+          
+          // 检查是否输入任务，如果没有，给个默认嘲讽
+          if (!input.value.trim()) {
+          input.value = "发呆";
+          }
+          
+          input.disabled = true;
+          isRunning = true;
+          btn.textContent = "PAUSE";
+          btn.classList.remove('paused');
+          endBtn.disabled = false;
+          
+          // 立即更新一次对话
+          if (currentPhase === 'idle' || currentPhase === 'paused') {
+          // 重新开始或继续
+          updatePhaseDialogue(); 
+          }
+
+          timerId = setInterval(() => {
+          timeLeft--;
+          updateDisplay();
+          
+          if (timeLeft <= 0) {
+          finishTimer();
+          }
+          }, 1000);
+          }
+        }
+
+        function finishTimer() {
+          clearInterval(timerId);
+          isRunning = false;
+          timeLeft = 0;
+          updateDisplay();
+          document.getElementById('mainBtn').textContent = "START";
+          document.getElementById('mainBtn').classList.remove('paused');
+          document.getElementById('endBtn').disabled = true;
+          document.getElementById('taskInput').disabled = false;
+          currentPhase = 'idle';
+          
+          // 播放完成剧场
+          showTheater();
+        }
+
+        // 确认提前结束
+        function confirmEndTimer() {
+          if (!isRunning) return;
+          
+          const modal = document.getElementById('confirmModal');
+          const progress = ((totalTime - timeLeft) / totalTime) * 100;
+          
+          let confirmText = `你现在要提前结束这个专注计时吗？这将被视为主动认输哦。`;
+          if (progress > 50) {
+            confirmText = `你已经完成了${Math.round(progress)}%！确定要现在结束吗？`;
+          } else if (progress > 30) {
+            confirmText = `坚持了${Math.round(progress)}%就想放弃？不再试试吗？`;
+          }
+          
+          document.getElementById('confirmText').textContent = confirmText;
+          modal.style.display = 'block';
+          setTimeout(() => modal.classList.add('show'), 10);
+        }
+
+        function closeConfirmModal() {
+          const modal = document.getElementById('confirmModal');
+          modal.classList.remove('show');
+          setTimeout(() => modal.style.display = 'none', 300);
+        }
+
+        // 提前结束计时器
+        function endTimer() {
+          clearInterval(timerId);
+          isRunning = false;
+          document.getElementById('mainBtn').textContent = "START";
+          document.getElementById('mainBtn').classList.remove('paused');
+          document.getElementById('endBtn').disabled = true;
+          document.getElementById('taskInput').disabled = false;
+          
+          // 显示提前结束的对话
+          showDialogue(dialogues.early_end);
+          
+          // 关闭确认模态框
+          closeConfirmModal();
+          
+          // 显示提前结束的小剧场
+          showEarlyEndTheater();
+          
+          // 重置状态
+          currentPhase = 'idle';
+        }
+
+        function showDialogue(content) {
+          const box = document.getElementById('dialogueBox');
+          const textEl = document.getElementById('dialogueText');
+          const thoughtEl = document.getElementById('innerThought');
+          
+          // 简单的淡入淡出效果
+          box.style.opacity = 0;
+          setTimeout(() => {
+          textEl.innerHTML = content.text;
+          thoughtEl.innerHTML = content.thought;
+          thoughtEl.style.display = 'block';
+          box.style.opacity = 1;
+          }, 300);
+        }
+
+        function triggerInteraction(type) {
+          if (!interactions[type]) return;
+          showDialogue(interactions[type]);
+          
+          // 如果是求骂醒，闪烁一下屏幕背景
+          if (type === 'scold') {
+          document.body.style.backgroundColor = '#300';
+          setTimeout(() => {
+          document.body.style.backgroundColor = '';
+          }, 100);
+          }
+        }
+        
+        function showTheater() {
+          const modal = document.getElementById('theaterModal');
+          const content = document.getElementById('theaterText');
+          
+          // 随机选择一个小剧场
+          const randomTheater = theaters[Math.floor(Math.random() * theaters.length)];
+          content.innerHTML = randomTheater;
+          
+          modal.style.display = 'block';
+          setTimeout(() => modal.classList.add('show'), 10);
+        }
+        
+        function showEarlyEndTheater() {
+          const modal = document.getElementById('theaterModal');
+          const content = document.getElementById('theaterText');
+          const title = document.querySelector('.theater-title');
+          
+          // 保存原始标题
+          const originalTitle = title.textContent;
+          
+          // 设置提前结束的标题
+          title.textContent = "✧ 提前结束的代价 ✧";
+          
+          // 随机选择一个提前结束的小剧场
+          const randomTheater = earlyEndTheaters[Math.floor(Math.random() * earlyEndTheaters.length)];
+          content.innerHTML = randomTheater;
+          
+          modal.style.display = 'block';
+          setTimeout(() => modal.classList.add('show'), 10);
+          
+          // 恢复原始标题（当模态框关闭时）
+          modal.addEventListener('transitionend', function restoreTitle() {
+            if (!modal.classList.contains('show')) {
+              title.textContent = originalTitle;
+              modal.removeEventListener('transitionend', restoreTitle);
+            }
+          });
+        }
+        
+        function closeModal() {
+          const modal = document.getElementById('theaterModal');
+          modal.classList.remove('show');
+          setTimeout(() => modal.style.display = 'none', 500);
+          
+          // 重置
+          showDialogue(dialogues.idle);
+          setDuration(25); 
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+          initAvatar();
+          setDuration(25);
+          
+          // 检查是否有保存的自定义头像
+          const savedAvatar = localStorage.getItem('customAvatar');
+          if (savedAvatar) {
+            document.getElementById('avatarImage').style.backgroundImage = `url('${savedAvatar}')`;
+          }
+          
+          // 为计时器显示添加点击事件（点击可以快速开始/暂停）
+          document.getElementById('timerDisplay').addEventListener('click', function() {
+            if (timeLeft > 0) {
+              toggleTimer();
+            }
+          });
+        });
+    </script>
+</body>
+</html>
